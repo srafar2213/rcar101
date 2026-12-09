@@ -1,0 +1,792 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ทะเบียนแม่พันธุ์สุกร</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: summary strip on top; sow list on the left, selected sow's breeding history on the right. Stacks on phones. */
+:root{
+  --bg:#eef3f0; --surface:#ffffff; --surface2:#f4f8f5; --ink:#15241d; --muted:#586861; --line:#d3dfd8;
+  --brand:#1d6b57; --brand-ink:#ffffff; --brand-soft:#dcefe8;
+  --info:#2a5fa8; --info-soft:#e1ecf8; --warn:#8f5a00; --warn-soft:#fbefd2; --bad:#a8322a; --bad-soft:#fbe2de;
+  --ok:#276e43; --ok-soft:#dff1e5; --neutral:#586861; --neutral-soft:#e8eeea;
+  --font:"IBM Plex Sans Thai","Noto Sans Thai",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0e1612; --surface:#16221c; --surface2:#1b2a23; --ink:#e5efe9; --muted:#9bada5; --line:#2b3d34;
+    --brand:#58c4a2; --brand-ink:#062219; --brand-soft:#1e3a30;
+    --info:#86b5f0; --info-soft:#1b2f48; --warn:#f0bb5a; --warn-soft:#3a2e13; --bad:#f29488; --bad-soft:#40201c;
+    --ok:#74d09b; --ok-soft:#1c3a29; --neutral:#9bada5; --neutral-soft:#223229;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0e1612; --surface:#16221c; --surface2:#1b2a23; --ink:#e5efe9; --muted:#9bada5; --line:#2b3d34;
+  --brand:#58c4a2; --brand-ink:#062219; --brand-soft:#1e3a30;
+  --info:#86b5f0; --info-soft:#1b2f48; --warn:#f0bb5a; --warn-soft:#3a2e13; --bad:#f29488; --bad-soft:#40201c;
+  --ok:#74d09b; --ok-soft:#1c3a29; --neutral:#9bada5; --neutral-soft:#223229;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.5;
+  padding-inline:max(16px,env(safe-area-inset-left,0px)) max(16px,env(safe-area-inset-right,0px));padding-block:20px 40px}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+h1,h2,h3{margin:0;line-height:1.25;text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+
+.top{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center;justify-content:space-between}
+.top h1{font-size:1.5rem;font-weight:700;letter-spacing:-.01em}
+.sync{font-size:.8125rem;color:var(--muted);margin-top:2px}
+.sync b{color:var(--ink);font-weight:600}
+.actions{display:flex;flex-wrap:wrap;gap:8px}
+
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:8px 14px;font-weight:500;min-height:40px}
+.btn:hover{background:var(--surface2)}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
+.btn.primary:hover{filter:brightness(1.07)}
+.btn.danger{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 45%,var(--line))}
+.btn.danger.armed{background:var(--bad);color:var(--surface);border-color:var(--bad)}
+.btn.small{padding:4px 10px;min-height:32px;font-size:.875rem}
+.link{background:none;border:0;padding:0;color:var(--brand);text-decoration:underline;font-size:.8125rem}
+
+.summary{display:grid;grid-template-columns:repeat(4,1fr);background:var(--surface);border:1px solid var(--line);border-radius:12px}
+.summary>div{padding:12px 16px;min-width:0}
+.summary>div+div{border-left:1px solid var(--line)}
+.summary .n{font-size:1.75rem;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+.summary .l{font-size:.8125rem;color:var(--muted)}
+.summary .n.warn{color:var(--warn)}
+.summary .n.bad{color:var(--bad)}
+
+.main{display:grid;grid-template-columns:minmax(270px,340px) minmax(0,1fr);gap:16px;align-items:start}
+.side,.detailcol{min-width:0}
+.side{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.search{width:100%;border:1px solid var(--line);background:var(--surface2);border-radius:8px;padding:9px 12px;font-size:16px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:transparent;border-radius:999px;padding:3px 11px;font-size:.8125rem;min-height:30px}
+.chip[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
+.chip .c{opacity:.75;font-variant-numeric:tabular-nums}
+.list{display:flex;flex-direction:column;max-height:70vh;overflow:auto;margin:0 -4px;padding:0 4px}
+.row{display:grid;grid-template-columns:1fr auto;gap:2px 8px;text-align:left;width:100%;background:transparent;border:0;border-top:1px solid var(--line);padding:10px 8px;border-radius:0}
+.row:first-child{border-top:0}
+.row:hover{background:var(--surface2)}
+.row[aria-current="true"]{background:var(--brand-soft);border-radius:8px}
+.row .tag{font-weight:600;font-size:1rem}
+.row .sub{grid-column:1/-1;font-size:.8125rem;color:var(--muted)}
+.empty-list{color:var(--muted);padding:16px 4px;font-size:.9375rem}
+
+.pill{display:inline-block;font-size:.75rem;font-weight:600;padding:2px 9px;border-radius:999px;white-space:nowrap;align-self:start}
+.k-preg{background:var(--info-soft);color:var(--info)}
+.k-soon{background:var(--warn-soft);color:var(--warn)}
+.k-overdue{background:var(--bad-soft);color:var(--bad)}
+.k-nurse{background:var(--brand-soft);color:var(--brand)}
+.k-done{background:var(--ok-soft);color:var(--ok)}
+.k-idle,.k-culled{background:var(--neutral-soft);color:var(--neutral)}
+.sample{font-size:.6875rem;border:1px dashed var(--muted);color:var(--muted);border-radius:4px;padding:0 5px;margin-left:6px;vertical-align:middle}
+
+.detailcol{display:flex;flex-direction:column;gap:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;min-width:0}
+.sowhead{display:flex;flex-wrap:wrap;gap:10px 16px;justify-content:space-between;align-items:flex-start}
+.sowhead h2{font-size:1.625rem;font-weight:700;letter-spacing:-.01em}
+.meta{color:var(--muted);font-size:.875rem;margin-top:4px;display:flex;flex-wrap:wrap;gap:2px 14px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-top:14px}
+.stats>div{background:var(--surface2);padding:10px 12px}
+.stats .n{font-size:1.375rem;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.2}
+.stats .l{font-size:.75rem;color:var(--muted)}
+.cardhead{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;margin-bottom:10px}
+.cardhead h3{font-size:1.0625rem;font-weight:600}
+.tablewrap{overflow-x:auto;margin:0 -4px;padding:0 4px}
+table{width:100%;border-collapse:collapse;font-size:.9375rem;min-width:640px}
+th{font-size:.75rem;font-weight:600;color:var(--muted);text-align:left;padding:6px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+td .nt{display:block;font-size:.8125rem;color:var(--muted)}
+.lostn{color:var(--bad)}
+.empty{color:var(--muted);text-align:center;padding:28px 12px}
+.empty h3{color:var(--ink);font-size:1.125rem;margin-bottom:6px}
+.empty .actions{justify-content:center;margin-top:14px}
+
+form.panel{display:flex;flex-direction:column;gap:12px;border-color:var(--brand)}
+form.panel h3{font-size:1.0625rem;font-weight:600}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.field{display:flex;flex-direction:column;gap:4px;min-width:0}
+.field label{font-size:.8125rem;font-weight:500}
+.field input,.field select{width:100%;border:1px solid var(--line);background:var(--surface2);border-radius:8px;padding:9px 10px;font-size:16px;min-height:42px}
+.field.wide{grid-column:1/-1}
+.hint{font-size:.8125rem;color:var(--muted);min-height:1.2em}
+.err{color:var(--bad);font-size:.875rem;font-weight:500}
+.check{display:flex;gap:8px;align-items:center;font-size:.9375rem}
+.formactions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.formactions .sp{flex:1}
+.group{border-top:1px dashed var(--line);padding-top:10px}
+.group-t{font-size:.75rem;font-weight:600;color:var(--muted);margin-bottom:8px;text-transform:uppercase;letter-spacing:.04em}
+
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:8px;font-size:.875rem;opacity:0;pointer-events:none;transition:opacity .2s;max-width:calc(100vw - 32px);z-index:20}
+.toast.show{opacity:1}
+@media (max-width:860px){
+  .main{grid-template-columns:minmax(0,1fr)}
+  .list{max-height:320px}
+}
+@media (max-width:560px){
+  .summary{grid-template-columns:repeat(2,1fr)}
+  .summary>div:nth-child(3){border-left:0}
+  .summary>div:nth-child(n+3){border-top:1px solid var(--line)}
+  .top h1{font-size:1.3rem}
+}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}}
+
+[hidden]{display:none!important}
+body{margin:0}
+.authwrap{min-height:80vh;display:grid;place-items:center;padding-block:24px}
+.authcard{width:min(100%,380px);display:flex;flex-direction:column;gap:14px}
+.authcard h1{font-size:1.4rem;font-weight:700}
+.authcard form{display:flex;flex-direction:column;gap:12px}
+.authcard p{margin:0;color:var(--muted);font-size:.875rem}
+.authcard code{background:var(--surface2);padding:1px 6px;border-radius:4px;font-size:.8125rem}
+</style>
+</head>
+<body>
+
+
+<section id="auth" class="authwrap" hidden>
+  <div class="card authcard">
+    <h1>ทะเบียนแม่พันธุ์สุกร</h1>
+    <form id="authForm" novalidate>
+      <div class="field"><label for="authEmail">อีเมล</label><input id="authEmail" type="email" autocomplete="username" inputmode="email" required></div>
+      <div class="field"><label for="authPass">รหัสผ่าน</label><input id="authPass" type="password" autocomplete="current-password" required></div>
+      <div class="err" id="authMsg" role="alert"></div>
+      <button class="btn primary" id="authBtn" type="submit">เข้าสู่ระบบ</button>
+      <p>บัญชีผู้ใช้สร้างโดยเจ้าของฟาร์มใน Firebase Console</p>
+    </form>
+    <div id="setup" hidden>
+      <p><b>ยังไม่ได้ตั้งค่า Firebase</b></p>
+      <p>เปิดไฟล์ <code>firebase-config.js</code> แล้ววางค่าจาก Firebase Console ลงไป ขั้นตอนอยู่ในไฟล์ README.md</p>
+    </div>
+  </div>
+</section>
+<div id="app" hidden>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>ทะเบียนแม่พันธุ์สุกร</h1>
+      <div class="sync" id="sync">กำลังเชื่อมต่อ…</div>
+    </div>
+    <div class="actions">
+      <button class="btn" id="btnPrintAll" type="button" data-act="printAll" hidden>พิมพ์ทั้งฝูง</button>
+      <button class="btn" id="btnExport" type="button" hidden>ส่งออก CSV</button>
+      <button class="btn primary" id="btnAddSow" type="button">+ เพิ่มแม่พันธุ์</button>
+      <button class="btn" id="btnLogout" type="button">ออกจากระบบ</button>
+    </div>
+  </header>
+
+  <section class="summary" id="summary" aria-label="สรุปฝูง"></section>
+
+  <div class="main">
+    <aside class="side" aria-label="รายชื่อแม่พันธุ์">
+      <input class="search" id="search" type="search" placeholder="ค้นหาเบอร์หรือสายพันธุ์" aria-label="ค้นหาแม่พันธุ์" autocomplete="off">
+      <div class="chips" id="chips" role="group" aria-label="กรองตามสถานะ"></div>
+      <div class="list" id="list"></div>
+    </aside>
+    <div class="detailcol">
+      <div id="formHost"></div>
+      <div id="detail"></div>
+    </div>
+  </div>
+</div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { initializeFirestore, getFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, setDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { firebaseConfig } from "./firebase-config.js";
+
+(function(){
+'use strict';
+var GEST = 114;       // วันตั้งท้องเฉลี่ยของสุกร
+var WEAN_HINT = 21;   // ระยะเลี้ยงลูกก่อนหย่านม (วัน) ใช้เป็นค่าแนะนำเท่านั้น
+var TH_M = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+
+var $ = function(id){ return document.getElementById(id); };
+var p2 = function(n){ return String(n).padStart(2,'0'); };
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function toDays(iso){ var a = iso.split('-').map(Number); return Math.round(Date.UTC(a[0],a[1]-1,a[2])/86400000); }
+function fromDays(n){ var d = new Date(n*86400000); return d.getUTCFullYear()+'-'+p2(d.getUTCMonth()+1)+'-'+p2(d.getUTCDate()); }
+function addDays(iso,n){ return fromDays(toDays(iso)+n); }
+function diff(a,b){ return toDays(b)-toDays(a); }
+function todayISO(){ var d = new Date(); return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate()); }
+function fmt(iso){ if(!iso) return '–'; var a = iso.split('-').map(Number); return a[2]+' '+TH_M[a[1]-1]+' '+(a[0]+543); }
+function fmtShort(iso){ if(!iso) return '–'; var a = iso.split('-').map(Number); return a[2]+' '+TH_M[a[1]-1]+' '+String(a[0]+543).slice(-2); }
+function uid(p){ return p+Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
+function clone(o){ return JSON.parse(JSON.stringify(o)); }
+function num(v){ return (v === null || v === undefined || v === '') ? null : Number(v); }
+function mean(arr){ return arr.length ? arr.reduce(function(a,b){return a+b;},0)/arr.length : null; }
+function f1(n){ return n === null ? '–' : (Math.round(n*10)/10).toString(); }
+
+/* ---------- state ---------- */
+var sows = [];
+var mode = 'loading';      // loading | cloud | local
+var selectedId = null;
+var filter = 'all';
+var query = '';
+var form = null;           // {type:'sow'|'cycle', sowId, cycleId}
+
+/* ---------- persistence (Firebase Firestore) ---------- */
+var fbApp = null, db = null, auth = null, unsubSows = null, userEmail = '';
+function persist(sow){
+  if(!db) return;
+  setDoc(doc(db, 'sows', sow.id), clone(sow)).catch(function(e){ toast('บันทึกไม่สำเร็จ: '+((e && e.message) || 'ลองใหม่อีกครั้ง')); });
+}
+function persistDelete(id){
+  if(!db) return;
+  deleteDoc(doc(db, 'sows', id)).catch(function(e){ toast('ลบไม่สำเร็จ: '+((e && e.message) || 'ลองใหม่อีกครั้ง')); });
+}
+function saveFile(name, text, type){
+  var url = URL.createObjectURL(new Blob([text], {type:type}));
+  var a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(url); }, 10000);
+}
+function putSow(sow){
+  var i = sows.findIndex(function(s){ return s.id === sow.id; });
+  if(i >= 0) sows[i] = sow; else sows.push(sow);
+  persist(sow);
+}
+function getSow(id){ return sows.find(function(s){ return s.id === id; }) || null; }
+
+/* ---------- status logic ---------- */
+function cycleInfo(c, today){
+  if(c.weanDate) return {k:'done', label:'หย่านมแล้ว'};
+  if(c.farrow){ var n = Math.max(0, diff(c.farrow, today)); return {k:'nurse', label:'เลี้ยงลูก '+n+' วัน', days:n}; }
+  if(c.mating){
+    var exp = addDays(c.mating, GEST), left = diff(today, exp);
+    if(left < 0) return {k:'overdue', label:'เกินกำหนด '+(-left)+' วัน', left:left, exp:exp};
+    return {k:left <= 7 ? 'soon' : 'preg', label:left === 0 ? 'ครบกำหนดวันนี้' : 'รอคลอด อีก '+left+' วัน', left:left, exp:exp};
+  }
+  return {k:'idle', label:'ว่าง'};
+}
+function sortedCycles(s){ return (s.cycles || []).slice().sort(function(a,b){ return (a.mating||'') < (b.mating||'') ? -1 : 1; }); }
+function sowInfo(s, today){
+  if(s.culled) return {k:'culled', label:'คัดออก'};
+  var cs = sortedCycles(s);
+  if(!cs.length) return {k:'idle', label:'ว่าง'};
+  var info = cycleInfo(cs[cs.length-1], today);
+  if(info.k === 'done') return {k:'idle', label:'ว่าง', last:cs[cs.length-1]};
+  info.cycle = cs[cs.length-1];
+  return info;
+}
+function rankOf(info){
+  switch(info.k){
+    case 'overdue': return [0, info.left];
+    case 'soon': case 'preg': return [1, info.left];
+    case 'nurse': return [2, -info.days];
+    case 'idle': return [3, 0];
+    default: return [4, 0];
+  }
+}
+function sortSows(list, today){
+  return list.map(function(s){ return {s:s, i:sowInfo(s,today)}; }).sort(function(a,b){
+    var ra = rankOf(a.i), rb = rankOf(b.i);
+    if(ra[0] !== rb[0]) return ra[0]-rb[0];
+    if(ra[1] !== rb[1]) return ra[1]-rb[1];
+    return String(a.s.tag).localeCompare(String(b.s.tag), 'th', {numeric:true});
+  });
+}
+function stats(s){
+  var cs = sortedCycles(s).filter(function(c){ return c.farrow; });
+  var alive = cs.filter(function(c){ return c.alive != null; }).map(function(c){ return c.alive; });
+  var lost = cs.filter(function(c){ return c.lost != null; }).map(function(c){ return c.lost; });
+  var weaned = cs.filter(function(c){ return c.weaned != null; }).map(function(c){ return c.weaned; });
+  var both = cs.filter(function(c){ return c.weaned != null && c.alive != null && c.alive > 0; });
+  var sa = both.reduce(function(a,c){ return a+c.alive; },0), sw = both.reduce(function(a,c){ return a+c.weaned; },0);
+  return { litters: cs.length, alive: mean(alive), lost: mean(lost), weaned: mean(weaned), rate: sa ? sw/sa*100 : null };
+}
+
+/* ---------- rendering ---------- */
+function filtered(today){
+  var q = query.trim().toLowerCase();
+  var all = sortSows(sows, today);
+  var counts = {all:0, preg:0, nurse:0, idle:0, culled:0};
+  all.forEach(function(x){
+    var k = x.i.k;
+    if(k === 'culled') counts.culled++;
+    else { counts.all++; if(k==='preg'||k==='soon'||k==='overdue') counts.preg++; else if(k==='nurse') counts.nurse++; else counts.idle++; }
+  });
+  var rows = all.filter(function(x){
+    var k = x.i.k;
+    if(filter === 'all' && k === 'culled') return false;
+    if(filter === 'preg' && !(k==='preg'||k==='soon'||k==='overdue')) return false;
+    if(filter === 'nurse' && k !== 'nurse') return false;
+    if(filter === 'idle' && k !== 'idle') return false;
+    if(filter === 'culled' && k !== 'culled') return false;
+    if(q && (String(x.s.tag)+' '+(x.s.breed||'')).toLowerCase().indexOf(q) < 0) return false;
+    return true;
+  });
+  return {rows:rows, counts:counts};
+}
+
+function renderSync(){
+  var el = $('sync');
+  if(mode === 'cloud'){
+    el.innerHTML = navigator.onLine
+      ? '<b>บันทึกอัตโนมัติ</b> · ซิงก์ทุกเครื่อง'+(userEmail ? ' · '+esc(userEmail) : '')
+      : '<b>ออฟไลน์</b> · ข้อมูลที่บันทึกจะส่งขึ้นระบบเมื่อมีสัญญาณ';
+  } else el.textContent = 'กำลังเชื่อมต่อ…';
+}
+
+function renderSummary(counts, today){
+  var due = 0;
+  sows.forEach(function(s){ var i = sowInfo(s,today); if(i.k==='soon'||i.k==='overdue') due++; });
+  var overdue = sows.some(function(s){ return sowInfo(s,today).k === 'overdue'; });
+  $('summary').innerHTML =
+    '<div><div class="n">'+counts.all+'</div><div class="l">แม่พันธุ์ในฝูง</div></div>'+
+    '<div><div class="n">'+counts.preg+'</div><div class="l">รอคลอด</div></div>'+
+    '<div><div class="n '+(overdue?'bad':(due?'warn':''))+'">'+due+'</div><div class="l">ใกล้คลอด (7 วัน) / เกินกำหนด</div></div>'+
+    '<div><div class="n">'+counts.nurse+'</div><div class="l">เลี้ยงลูกอยู่</div></div>';
+}
+
+var CHIPS = [['all','ทั้งหมด'],['preg','รอคลอด'],['nurse','เลี้ยงลูก'],['idle','ว่าง'],['culled','คัดออก']];
+function renderChips(counts){
+  $('chips').innerHTML = CHIPS.map(function(c){
+    return '<button type="button" class="chip" data-filter="'+c[0]+'" aria-pressed="'+(filter===c[0])+'">'+c[1]+' <span class="c">'+counts[c[0]]+'</span></button>';
+  }).join('');
+}
+
+function subLine(s, i){
+  if(i.k === 'culled') return s.breed ? esc(s.breed) : 'คัดออกจากฝูงแล้ว';
+  var parts = [];
+  if(s.breed) parts.push(esc(s.breed));
+  if(i.k==='preg'||i.k==='soon'||i.k==='overdue') parts.push('กำหนดคลอด '+fmtShort(i.exp));
+  else if(i.k==='nurse') parts.push('คลอด '+fmtShort(i.cycle.farrow)+(i.cycle.alive!=null?' · '+i.cycle.alive+' ตัว':''));
+  else if(i.last) parts.push('หย่านม '+fmtShort(i.last.weanDate));
+  else parts.push('ยังไม่มีรอบผสม');
+  return parts.join(' · ');
+}
+
+function renderList(rows){
+  var el = $('list');
+  if(mode === 'loading'){ el.innerHTML = '<div class="empty-list">กำลังโหลดข้อมูล…</div>'; return; }
+  if(!rows.length){
+    el.innerHTML = '<div class="empty-list">'+(sows.length ? 'ไม่พบแม่พันธุ์ที่ตรงกับตัวกรอง' : 'ยังไม่มีแม่พันธุ์ในทะเบียน')+'</div>';
+    return;
+  }
+  el.innerHTML = rows.map(function(x){
+    var s = x.s, i = x.i;
+    return '<button type="button" class="row" data-sow="'+esc(s.id)+'" aria-current="'+(s.id===selectedId)+'">'+
+      '<span class="tag">'+esc(s.tag)+(s.sample?'<span class="sample">ตัวอย่าง</span>':'')+'</span>'+
+      '<span class="pill k-'+i.k+'">'+esc(i.label)+'</span>'+
+      '<span class="sub">'+subLine(s,i)+'</span></button>';
+  }).join('');
+}
+
+function renderDetail(today){
+  var el = $('detail');
+  if(mode === 'loading'){ el.innerHTML = ''; return; }
+  var s = getSow(selectedId);
+  if(!s){
+    if(sows.length){ el.innerHTML = '<div class="card empty"><h3>เลือกแม่พันธุ์จากรายชื่อ</h3>เพื่อดูและบันทึกประวัติการผสมและคลอด</div>'; return; }
+    el.innerHTML = '<div class="card empty"><h3>เริ่มทะเบียนแม่พันธุ์</h3>'+
+      'เพิ่มแม่พันธุ์ตัวแรก แล้วบันทึกวันผสม วันคลอด และจำนวนลูกของแต่ละครอก ข้อมูลจะอยู่ต่อเนื่องและเพิ่มได้ตลอด'+
+      '<div class="actions"><button type="button" class="btn primary" data-act="addSow">+ เพิ่มแม่พันธุ์ตัวแรก</button>'+
+      '<button type="button" class="btn" data-act="loadSample">ดูตัวอย่างข้อมูล</button></div></div>';
+    return;
+  }
+  var info = sowInfo(s, today), st = stats(s);
+  var cs = sortedCycles(s);
+  var meta = [];
+  if(s.breed) meta.push('สายพันธุ์ '+esc(s.breed));
+  if(s.birth) meta.push('วันเกิด/เข้าฝูง '+fmt(s.birth));
+  var head =
+    '<div class="card"><div class="sowhead"><div>'+
+      '<h2>'+esc(s.tag)+(s.sample?'<span class="sample">ตัวอย่าง</span>':'')+' <span class="pill k-'+info.k+'" style="vertical-align:middle">'+esc(info.label)+'</span></h2>'+
+      (meta.length ? '<div class="meta">'+meta.map(function(m){return '<span>'+m+'</span>';}).join('')+'</div>' : '')+
+      (s.note ? '<div class="meta"><span>'+esc(s.note)+'</span></div>' : '')+
+    '</div><div class="actions">'+
+      '<button type="button" class="btn small" data-act="printSow">พิมพ์ประวัติ</button>'+
+      '<button type="button" class="btn small" data-act="editSow">แก้ไขข้อมูลแม่</button>'+
+      '<button type="button" class="btn small danger" data-act="delSow">ลบแม่พันธุ์</button>'+
+    '</div></div>'+
+    '<div class="stats">'+
+      '<div><div class="n">'+st.litters+'</div><div class="l">จำนวนครอก</div></div>'+
+      '<div><div class="n">'+f1(st.alive)+'</div><div class="l">เกิดมีชีวิต เฉลี่ย/ครอก</div></div>'+
+      '<div><div class="n">'+f1(st.lost)+'</div><div class="l">เสียหาย เฉลี่ย/ครอก</div></div>'+
+      '<div><div class="n">'+f1(st.weaned)+'</div><div class="l">หย่านม เฉลี่ย/ครอก</div></div>'+
+      '<div><div class="n">'+(st.rate===null?'–':Math.round(st.rate)+'%')+'</div><div class="l">อัตราหย่านม</div></div>'+
+    '</div></div>';
+
+  var body;
+  if(!cs.length){
+    body = '<div class="empty">ยังไม่มีบันทึก กดปุ่ม “เพิ่มรอบผสมใหม่” เพื่อบันทึกการผสมครั้งแรก</div>';
+  } else {
+    var rows = cs.map(function(c, idx){ return {c:c, n:idx+1}; }).reverse().map(function(r){
+      var c = r.c, ci = cycleInfo(c, today);
+      var sub = '';
+      if(c.mating && !c.farrow) sub = 'กำหนดคลอด '+fmt(ci.exp);
+      if(c.farrow && !c.weanDate) sub = 'หย่านม ~ '+fmt(addDays(c.farrow, WEAN_HINT));
+      return '<tr>'+
+        '<td>'+r.n+'</td>'+
+        '<td>'+fmt(c.mating)+(c.sire?'<span class="nt">พ่อ/น้ำเชื้อ '+esc(c.sire)+'</span>':'')+'</td>'+
+        '<td>'+fmt(c.farrow)+(sub?'<span class="nt">'+esc(sub)+'</span>':'')+'</td>'+
+        '<td class="num">'+(c.alive==null?'–':c.alive)+'</td>'+
+        '<td class="num '+(c.lost>0?'lostn':'')+'">'+(c.lost==null?'–':c.lost)+'</td>'+
+        '<td>'+fmt(c.weanDate)+'</td>'+
+        '<td class="num">'+(c.weaned==null?'–':c.weaned)+'</td>'+
+        '<td><span class="pill k-'+ci.k+'">'+esc(ci.label)+'</span>'+(c.note?'<span class="nt">'+esc(c.note)+'</span>':'')+'</td>'+
+        '<td><button type="button" class="btn small" data-act="editCycle" data-cycle="'+esc(c.id)+'">แก้ไข</button></td>'+
+      '</tr>';
+    }).join('');
+    body = '<div class="tablewrap"><table><thead><tr>'+
+      '<th>ครอกที่</th><th>วันผสม</th><th>วันคลอด</th><th class="num">เกิดมีชีวิต</th><th class="num">เสียหาย</th><th>วันหย่านม</th><th class="num">หย่านม</th><th>สถานะ</th><th></th>'+
+      '</tr></thead><tbody>'+rows+'</tbody></table></div>';
+  }
+  el.innerHTML = head +
+    '<div class="card" style="margin-top:16px"><div class="cardhead"><h3>ประวัติผสม–คลอด–หย่านม</h3>'+
+    (s.culled ? '' : '<button type="button" class="btn primary small" data-act="addCycle">+ เพิ่มรอบผสมใหม่</button>')+
+    '</div>'+body+'</div>';
+}
+
+function renderAll(){
+  var today = todayISO();
+  var f = filtered(today);
+  if(!getSow(selectedId) || (f.rows.length && !f.rows.some(function(x){ return x.s.id === selectedId; }) && !form)){
+    selectedId = f.rows.length ? f.rows[0].s.id : (sows.length ? sows[0].id : null);
+  }
+  $('btnExport').hidden = !sows.length;
+  $('btnPrintAll').hidden = !sows.length;
+  renderSync();
+  renderSummary(f.counts, today);
+  renderChips(f.counts);
+  renderList(f.rows);
+  renderDetail(today);
+}
+
+/* ---------- forms ---------- */
+function field(id, label, input, extra){
+  return '<div class="field '+(extra||'')+'"><label for="'+id+'">'+label+'</label>'+input+'</div>';
+}
+function openSowForm(sowId){
+  var s = sowId ? getSow(sowId) : null;
+  form = {type:'sow', sowId:sowId||null};
+  $('formHost').innerHTML =
+    '<form class="card panel" id="sowForm" novalidate><h3>'+(s?'แก้ไขข้อมูลแม่พันธุ์':'เพิ่มแม่พันธุ์')+'</h3><div class="fields">'+
+    field('s-tag','เบอร์แม่พันธุ์ *','<input id="s-tag" type="text" required autocomplete="off" value="'+esc(s?s.tag:'')+'" placeholder="เช่น A-012">')+
+    field('s-breed','สายพันธุ์','<input id="s-breed" type="text" autocomplete="off" value="'+esc(s?s.breed:'')+'" placeholder="เช่น แลนด์เรซ, ลาร์จไวท์">')+
+    field('s-birth','วันเกิด / วันเข้าฝูง','<input id="s-birth" type="date" value="'+esc(s?s.birth:'')+'">')+
+    field('s-note','หมายเหตุ','<input id="s-note" type="text" autocomplete="off" value="'+esc(s?s.note:'')+'">','wide')+
+    '</div>'+
+    (s ? '<label class="check"><input type="checkbox" id="s-culled"'+(s.culled?' checked':'')+'> คัดออกจากฝูงแล้ว</label>' : '')+
+    '<div class="err" id="f-err" role="alert"></div>'+
+    '<div class="formactions"><button type="submit" class="btn primary">บันทึก</button><button type="button" class="btn" data-act="cancelForm">ยกเลิก</button></div></form>';
+  focusForm('s-tag');
+}
+function openCycleForm(sowId, cycleId){
+  var s = getSow(sowId); if(!s) return;
+  var c = cycleId ? (s.cycles||[]).find(function(x){ return x.id === cycleId; }) : null;
+  form = {type:'cycle', sowId:sowId, cycleId:cycleId||null};
+  var n = c ? sortedCycles(s).findIndex(function(x){ return x.id === c.id; })+1 : (s.cycles||[]).length+1;
+  function v(x){ return x == null ? '' : esc(x); }
+  $('formHost').innerHTML =
+    '<form class="card panel" id="cycleForm" novalidate><h3>'+(c?'แก้ไขครอกที่ '+n:'เพิ่มรอบผสมใหม่')+' · '+esc(s.tag)+'</h3>'+
+    '<div class="fields">'+
+      field('c-mating','วันผสม *','<input id="c-mating" type="date" required value="'+v(c&&c.mating)+'">')+
+      field('c-sire','พ่อพันธุ์ / น้ำเชื้อ','<input id="c-sire" type="text" autocomplete="off" value="'+v(c&&c.sire)+'">')+
+    '</div><div class="hint" id="h-exp"></div>'+
+    '<div class="group"><div class="group-t">คลอด</div><div class="fields">'+
+      field('c-farrow','วันคลอด','<input id="c-farrow" type="date" value="'+v(c&&c.farrow)+'">')+
+      field('c-alive','ลูกเกิดมีชีวิต (ตัว)','<input id="c-alive" type="number" min="0" step="1" inputmode="numeric" value="'+v(c&&c.alive)+'">')+
+      field('c-lost','ลูกเสียหาย (ตัว)','<input id="c-lost" type="number" min="0" step="1" inputmode="numeric" value="'+v(c&&c.lost)+'">')+
+    '</div><div class="hint">ลูกเสียหาย เช่น ตายแรกคลอด มัมมี่ หรือพิการ</div></div>'+
+    '<div class="group"><div class="group-t">หย่านม</div><div class="fields">'+
+      field('c-wean','วันหย่านม','<input id="c-wean" type="date" value="'+v(c&&c.weanDate)+'">')+
+      field('c-weaned','ลูกหย่านม (ตัว)','<input id="c-weaned" type="number" min="0" step="1" inputmode="numeric" value="'+v(c&&c.weaned)+'">')+
+    '</div><div class="hint" id="h-wean"></div></div>'+
+    '<div class="field wide"><label for="c-note">หมายเหตุ</label><input id="c-note" type="text" autocomplete="off" value="'+v(c&&c.note)+'"></div>'+
+    '<div class="err" id="f-err" role="alert"></div>'+
+    '<div class="formactions"><button type="submit" class="btn primary">บันทึก</button><button type="button" class="btn" data-act="cancelForm">ยกเลิก</button>'+
+    (c ? '<span class="sp"></span><button type="button" class="btn danger" data-act="delCycle">ลบรอบนี้</button>' : '')+'</div></form>';
+  updateHints();
+  focusForm(c ? 'c-farrow' : 'c-mating');
+}
+function focusForm(id){
+  var host = $('formHost');
+  setTimeout(function(){
+    var el = $(id); if(el) el.focus({preventScroll:true});
+    host.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block:'start'});
+  }, 30);
+}
+function closeForm(){ form = null; $('formHost').innerHTML = ''; }
+function updateHints(){
+  var m = $('c-mating'), fa = $('c-farrow'), h1 = $('h-exp'), h2 = $('h-wean');
+  if(!m || !h1) return;
+  if(m.value){
+    var exp = addDays(m.value, GEST);
+    h1.innerHTML = 'กำหนดคลอดประมาณ <b>'+fmt(exp)+'</b> (ผสม + '+GEST+' วัน)'+(fa.value ? '' : ' <button type="button" class="link" data-act="useExp" data-v="'+exp+'">ใส่เป็นวันคลอด</button>');
+  } else h1.textContent = 'ใส่วันผสมเพื่อคำนวณกำหนดคลอด';
+  if(fa.value){
+    var w = addDays(fa.value, WEAN_HINT);
+    h2.innerHTML = 'หย่านมโดยทั่วไปประมาณ '+fmt(w)+' (คลอด + '+WEAN_HINT+' วัน)'+($('c-wean').value ? '' : ' <button type="button" class="link" data-act="useWean" data-v="'+w+'">ใส่เป็นวันหย่านม</button>');
+  } else h2.textContent = '';
+}
+function setErr(msg){ var e = $('f-err'); if(e) e.textContent = msg || ''; }
+
+function submitSow(){
+  var tag = $('s-tag').value.trim();
+  if(!tag) return setErr('กรุณาใส่เบอร์แม่พันธุ์');
+  var dup = sows.some(function(x){ return x.id !== form.sowId && String(x.tag).toLowerCase() === tag.toLowerCase(); });
+  if(dup) return setErr('มีเบอร์ '+tag+' ในทะเบียนแล้ว');
+  var s = form.sowId ? clone(getSow(form.sowId)) : {id:uid('s'), cycles:[], createdAt:new Date().toISOString()};
+  s.tag = tag; s.breed = $('s-breed').value.trim(); s.birth = $('s-birth').value || ''; s.note = $('s-note').value.trim();
+  if($('s-culled')) s.culled = $('s-culled').checked; else s.culled = !!s.culled;
+  putSow(s);
+  selectedId = s.id;
+  if(s.culled && filter === 'all') filter = 'culled';
+  closeForm(); renderAll(); toast('บันทึกแล้ว');
+}
+function submitCycle(){
+  var mating = $('c-mating').value, farrow = $('c-farrow').value, wean = $('c-wean').value;
+  var alive = num($('c-alive').value), lost = num($('c-lost').value), weaned = num($('c-weaned').value);
+  if(!mating) return setErr('กรุณาใส่วันผสม');
+  [alive,lost,weaned].forEach(function(x){});
+  if([alive,lost,weaned].some(function(x){ return x !== null && (!isFinite(x) || x < 0 || Math.floor(x) !== x); })) return setErr('จำนวนลูกต้องเป็นจำนวนเต็มตั้งแต่ 0 ขึ้นไป');
+  if(farrow && farrow < mating) return setErr('วันคลอดต้องไม่ก่อนวันผสม');
+  if((alive !== null || lost !== null) && !farrow) return setErr('ใส่วันคลอดก่อนจึงจะบันทึกจำนวนลูกได้');
+  if(wean && !farrow) return setErr('ใส่วันคลอดก่อนจึงจะบันทึกวันหย่านมได้');
+  if(wean && wean < farrow) return setErr('วันหย่านมต้องไม่ก่อนวันคลอด');
+  if(weaned !== null && !wean) return setErr('ใส่วันหย่านมด้วย');
+  if(weaned !== null && alive !== null && weaned > alive) return setErr('ลูกหย่านม ('+weaned+') มากกว่าลูกเกิดมีชีวิต ('+alive+') ตรวจสอบตัวเลขอีกครั้ง');
+  var s = clone(getSow(form.sowId));
+  s.cycles = s.cycles || [];
+  var rec = { id: form.cycleId || uid('c'), mating:mating, sire:$('c-sire').value.trim(), farrow:farrow||'', alive:alive, lost:lost, weanDate:wean||'', weaned:weaned, note:$('c-note').value.trim() };
+  var i = s.cycles.findIndex(function(x){ return x.id === rec.id; });
+  if(i >= 0) s.cycles[i] = rec; else s.cycles.push(rec);
+  putSow(s);
+  closeForm(); renderAll(); toast('บันทึกแล้ว');
+}
+
+/* ---------- events ---------- */
+var armed = null, armedTimer = null;
+function arm(btn, msg, run){
+  if(armed === btn){ clearTimeout(armedTimer); armed = null; run(); return; }
+  if(armed){ armed.classList.remove('armed'); armed.textContent = armed.dataset.t; }
+  btn.dataset.t = btn.textContent; btn.textContent = msg; btn.classList.add('armed'); armed = btn;
+  armedTimer = setTimeout(function(){ if(armed === btn){ btn.classList.remove('armed'); btn.textContent = btn.dataset.t; armed = null; } }, 4000);
+}
+
+document.addEventListener('click', function(ev){
+  var t = ev.target.closest('[data-act],[data-sow],[data-filter]'); if(!t) return;
+  if(t.dataset.filter){ filter = t.dataset.filter; renderAll(); return; }
+  if(t.dataset.sow){
+    selectedId = t.dataset.sow; if(form) closeForm(); renderAll();
+    if(matchMedia('(max-width:860px)').matches) $('detail').scrollIntoView({behavior:'smooth', block:'start'});
+    return;
+  }
+  var a = t.dataset.act;
+  if(a === 'addSow') openSowForm(null);
+  else if(a === 'editSow') openSowForm(selectedId);
+  else if(a === 'addCycle') openCycleForm(selectedId, null);
+  else if(a === 'editCycle') openCycleForm(selectedId, t.dataset.cycle);
+  else if(a === 'cancelForm'){ closeForm(); }
+  else if(a === 'useExp'){ $('c-farrow').value = t.dataset.v; updateHints(); }
+  else if(a === 'useWean'){ $('c-wean').value = t.dataset.v; updateHints(); }
+  else if(a === 'loadSample') loadSample();
+  else if(a === 'printSow'){ var ps = getSow(selectedId); if(ps) printReport([ps], 'ประวัติแม่พันธุ์ '+ps.tag, 'ประวัติแม่พันธุ์-'+safeName(ps.tag)+'.html'); }
+  else if(a === 'printAll'){
+    var pl = sows.filter(function(s){ return !s.culled; }); if(!pl.length) pl = sows.slice();
+    printReport(pl, 'ทะเบียนแม่พันธุ์สุกร', 'ทะเบียนแม่พันธุ์สุกร-'+todayISO()+'.html');
+  }
+  else if(a === 'delSow') arm(t, 'กดอีกครั้งเพื่อยืนยันลบ', function(){
+    var id = selectedId; sows = sows.filter(function(s){ return s.id !== id; }); persistDelete(id);
+    selectedId = null; closeForm(); renderAll(); toast('ลบแม่พันธุ์แล้ว');
+  });
+  else if(a === 'delCycle') arm(t, 'กดอีกครั้งเพื่อยืนยันลบ', function(){
+    var s = clone(getSow(form.sowId)); s.cycles = s.cycles.filter(function(c){ return c.id !== form.cycleId; });
+    putSow(s); closeForm(); renderAll(); toast('ลบรอบนี้แล้ว');
+  });
+});
+document.addEventListener('submit', function(ev){
+  ev.preventDefault();
+  if(ev.target.id === 'sowForm') submitSow();
+  else if(ev.target.id === 'cycleForm') submitCycle();
+});
+document.addEventListener('input', function(ev){
+  if(ev.target.id === 'c-mating' || ev.target.id === 'c-farrow' || ev.target.id === 'c-wean') updateHints();
+  if(ev.target.id === 'search'){ query = ev.target.value; var f = filtered(todayISO()); renderList(f.rows); }
+});
+$('btnAddSow').addEventListener('click', function(){ openSowForm(null); });
+$('btnExport').addEventListener('click', exportCsv);
+
+/* ---------- export ---------- */
+function csvCell(v){ v = v == null ? '' : String(v); return /[",\n\r]/.test(v) ? '"'+v.replace(/"/g,'""')+'"' : v; }
+async function exportCsv(){
+  var head = ['เบอร์แม่พันธุ์','สายพันธุ์','สถานะ','ครอกที่','วันผสม','พ่อพันธุ์/น้ำเชื้อ','วันคลอด','ลูกเกิดมีชีวิต','ลูกเสียหาย','วันหย่านม','ลูกหย่านม','หมายเหตุ'];
+  var lines = [head.map(csvCell).join(',')];
+  sortSows(sows, todayISO()).forEach(function(x){
+    var s = x.s, cs = sortedCycles(s);
+    if(!cs.length) lines.push([s.tag,s.breed,x.i.label].map(csvCell).join(','));
+    cs.forEach(function(c,i){ lines.push([s.tag,s.breed,x.i.label,i+1,c.mating,c.sire,c.farrow,c.alive,c.lost,c.weanDate,c.weaned,c.note].map(csvCell).join(',')); });
+  });
+  var data = '﻿'+lines.join('\r\n');
+  var name = 'ประวัติแม่พันธุ์สุกร-'+todayISO()+'.csv';
+  saveFile(name, data, 'text/csv;charset=utf-8');
+  toast('ส่งออกแล้ว');
+}
+
+/* ---------- print (ไฟล์ใบประวัติ A4 ให้ดาวน์โหลดไปเปิดแล้วพิมพ์) ---------- */
+var REPORT_CSS = '@page{size:A4;margin:14mm}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}'+
+  'body{font-family:"IBM Plex Sans Thai","Noto Sans Thai",Sarabun,Tahoma,sans-serif;color:#111;font-size:12px;line-height:1.45;margin:0 auto;max-width:190mm;padding:16px}'+
+  'h1{font-size:20px;margin:0}h2{font-size:16px;margin:0}.sub{color:#555;margin-bottom:12px}.meta{color:#444}'+
+  '.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:16px;padding:10px;background:#eef3f0;border-radius:6px}'+
+  '.bar button{font:inherit;font-weight:600;padding:8px 16px;border:0;border-radius:6px;background:#1d6b57;color:#fff;cursor:pointer}'+
+  'section.sow{break-inside:avoid;margin-top:18px}.st{display:flex;flex-wrap:wrap;gap:4px 18px;margin:6px 0}'+
+  'table{width:100%;border-collapse:collapse;margin-top:6px}th,td{border:1px solid #777;padding:4px 6px;text-align:left;vertical-align:top}'+
+  'th{background:#e9e9e9;font-weight:600}td.n,td.c,th.n{text-align:center}tr.blank td{height:24px}h2.t2{margin-top:6px}'+
+  '@media print{.noprint{display:none}body{padding:0}}';
+function safeName(s){ return String(s).replace(/[^0-9A-Za-z฀-๿._-]+/g, '-'); }
+function reportSection(s, today){
+  var info = sowInfo(s, today), st = stats(s), cs = sortedCycles(s);
+  var meta = [];
+  if(s.breed) meta.push('สายพันธุ์ '+esc(s.breed));
+  if(s.birth) meta.push('วันเกิด/เข้าฝูง '+fmt(s.birth));
+  meta.push('สถานะ '+esc(info.label));
+  if(s.note) meta.push(esc(s.note));
+  function d(x){ return x ? fmt(x) : ''; }
+  function n(x){ return x == null ? '' : x; }
+  var rows = cs.map(function(c, i){
+    return '<tr><td class="c">'+(i+1)+'</td><td>'+d(c.mating)+'</td><td>'+esc(c.sire||'')+'</td><td>'+d(c.farrow)+'</td>'+
+      '<td class="n">'+n(c.alive)+'</td><td class="n">'+n(c.lost)+'</td><td>'+d(c.weanDate)+'</td><td class="n">'+n(c.weaned)+'</td><td>'+esc(c.note||'')+'</td></tr>';
+  }).join('');
+  var blank = '<tr class="blank">'+new Array(10).join('<td></td>')+'</tr>';
+  return '<section class="sow"><h2>'+esc(s.tag)+'</h2><div class="meta">'+meta.join(' · ')+'</div>'+
+    '<div class="st"><span><b>'+st.litters+'</b> ครอก</span><span>เกิดมีชีวิตเฉลี่ย <b>'+f1(st.alive)+'</b></span><span>เสียหายเฉลี่ย <b>'+f1(st.lost)+'</b></span>'+
+    '<span>หย่านมเฉลี่ย <b>'+f1(st.weaned)+'</b></span><span>อัตราหย่านม <b>'+(st.rate === null ? '–' : Math.round(st.rate)+'%')+'</b></span></div>'+
+    '<table><thead><tr><th class="n">ครอกที่</th><th>วันผสม</th><th>พ่อพันธุ์/น้ำเชื้อ</th><th>วันคลอด</th><th class="n">เกิดมีชีวิต</th><th class="n">เสียหาย</th><th>วันหย่านม</th><th class="n">หย่านม</th><th>หมายเหตุ</th></tr></thead>'+
+    '<tbody>'+rows+blank+blank+blank+'</tbody></table></section>';
+}
+function buildReport(list, title){
+  var today = todayISO();
+  var sorted = sortSows(list, today);
+  var summary = '';
+  if(list.length > 1){
+    summary = '<h2 class="t2">สรุปฝูง</h2><table><thead><tr><th>เบอร์</th><th>สายพันธุ์</th><th>สถานะ</th><th>กำหนดคลอด / คลอดล่าสุด</th><th class="n">ครอก</th><th class="n">เกิดมีชีวิตเฉลี่ย</th><th class="n">หย่านมเฉลี่ย</th></tr></thead><tbody>'+
+      sorted.map(function(x){
+        var s = x.s, i = x.i, st = stats(s), nx = '';
+        if(i.exp) nx = 'กำหนดคลอด '+fmt(i.exp);
+        else if(i.k === 'nurse') nx = 'คลอด '+fmt(i.cycle.farrow);
+        else if(i.last) nx = 'หย่านม '+fmt(i.last.weanDate);
+        return '<tr><td>'+esc(s.tag)+'</td><td>'+esc(s.breed||'')+'</td><td>'+esc(i.label)+'</td><td>'+esc(nx)+'</td><td class="n">'+st.litters+'</td><td class="n">'+f1(st.alive)+'</td><td class="n">'+f1(st.weaned)+'</td></tr>';
+      }).join('')+'</tbody></table>';
+  }
+  var sections = sorted.map(function(x){ return reportSection(x.s, today); }).join('');
+  return '<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(title)+'</title>'+
+    '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600;700&display=swap"><style>'+REPORT_CSS+'</style></head><body>'+
+    '<div class="bar noprint"><button type="button" onclick="window.print()">พิมพ์ / บันทึกเป็น PDF</button><span>หรือกด Ctrl+P (Mac: ⌘P) เลือกกระดาษ A4</span></div>'+
+    '<h1>'+esc(title)+'</h1><div class="sub">พิมพ์เมื่อ '+fmt(today)+' · '+list.length+' ตัว</div>'+summary+sections+'</body></html>';
+}
+function printReport(list, title, fname){
+  if(!list.length) return;
+  var html = buildReport(list, title);
+  var fr = document.createElement('iframe');
+  fr.setAttribute('aria-hidden', 'true');
+  fr.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0';
+  fr.onload = function(){
+    var done = false;
+    function go(){
+      if(done) return; done = true;
+      try { fr.contentWindow.focus(); fr.contentWindow.print(); }
+      catch(e){ saveFile(fname, html, 'text/html;charset=utf-8'); toast('พิมพ์ตรงไม่ได้ บันทึกเป็นไฟล์แล้ว เปิดไฟล์แล้วกดพิมพ์'); }
+      setTimeout(function(){ fr.remove(); }, 60000);
+    }
+    var fonts = fr.contentDocument && fr.contentDocument.fonts;
+    if(fonts && fonts.ready) fonts.ready.then(function(){ setTimeout(go, 150); }); else setTimeout(go, 600);
+    setTimeout(go, 2500);
+  };
+  document.body.appendChild(fr);
+  fr.srcdoc = html;
+}
+
+/* ---------- sample ---------- */
+function loadSample(){
+  var t = todayISO();
+  function c(m, f, al, lo, w, we, sire){ return {id:uid('c'), mating:m, sire:sire||'', farrow:f||'', alive:al, lost:lo, weanDate:w||'', weaned:we, note:''}; }
+  var list = [
+    {tag:'A-012', breed:'แลนด์เรซ × ลาร์จไวท์', birth:addDays(t,-760), note:'ตัวอย่างข้อมูล แก้ไขหรือลบได้', cycles:[
+      c(addDays(t,-420), addDays(t,-306), 12, 1, addDays(t,-285), 11, 'ดูร็อค D-03'),
+      c(addDays(t,-270), addDays(t,-156), 11, 0, addDays(t,-135), 11, 'ดูร็อค D-03'),
+      c(addDays(t,-90), '', null, null, '', null, 'ดูร็อค D-05')]},
+    {tag:'A-015', breed:'ลาร์จไวท์', birth:addDays(t,-610), note:'ตัวอย่างข้อมูล', cycles:[
+      c(addDays(t,-250), addDays(t,-136), 13, 2, addDays(t,-115), 11, 'ดูร็อค D-03'),
+      c(addDays(t,-126), addDays(t,-12), 13, 1, '', null, 'ดูร็อค D-05')]},
+    {tag:'B-007', breed:'แลนด์เรซ', birth:addDays(t,-900), note:'ตัวอย่างข้อมูล', cycles:[
+      c(addDays(t,-190), addDays(t,-76), 10, 1, addDays(t,-55), 9, 'ดูร็อค D-03'),
+      c(addDays(t,-45), addDays(t,69), null, null, '', null, 'ดูร็อค D-05')]}
+  ];
+  // รอบที่สามของ B-007 ยังไม่ถึงกำหนด จึงตัดวันคลอดที่เป็นอนาคตออก แล้วคงไว้เป็นรอบที่รอคลอด
+  list[2].cycles[1].farrow = '';
+  list.forEach(function(x, i){
+    x.id = uid('s'+i+'-'); x.sample = true; x.culled = false; x.createdAt = new Date().toISOString();
+    putSow(x);
+  });
+  selectedId = null; renderAll(); toast('เพิ่มข้อมูลตัวอย่างแล้ว ลบได้ทุกเมื่อ');
+}
+
+/* ---------- toast ---------- */
+var toastTimer = null;
+function toast(msg){
+  var el = $('toast'); el.textContent = msg; el.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(function(){ el.classList.remove('show'); }, 2600);
+}
+
+/* ---------- start ---------- */
+function showAuth(show){ $('auth').hidden = !show; $('app').hidden = show; }
+function authError(e){
+  var c = e && e.code;
+  if(c === 'auth/invalid-credential' || c === 'auth/wrong-password' || c === 'auth/user-not-found' || c === 'auth/invalid-email') return 'อีเมลหรือรหัสผ่านไม่ถูกต้อง';
+  if(c === 'auth/too-many-requests') return 'ลองหลายครั้งเกินไป รอสักครู่แล้วลองใหม่';
+  if(c === 'auth/network-request-failed') return 'ไม่มีสัญญาณอินเทอร์เน็ต';
+  return 'เข้าสู่ระบบไม่สำเร็จ ('+(c || 'ไม่ทราบสาเหตุ')+')';
+}
+function init(){
+  renderAll();
+  if(!firebaseConfig || !firebaseConfig.apiKey || /^YOUR_/.test(firebaseConfig.apiKey)){
+    showAuth(true); $('authForm').hidden = true; $('setup').hidden = false; return;
+  }
+  fbApp = initializeApp(firebaseConfig);
+  try { db = initializeFirestore(fbApp, {localCache: persistentLocalCache({tabManager: persistentMultipleTabManager()})}); }
+  catch(e){ db = getFirestore(fbApp); }
+  auth = getAuth(fbApp);
+  $('authForm').addEventListener('submit', function(ev){
+    ev.preventDefault();
+    var b = $('authBtn'); b.disabled = true; $('authMsg').textContent = '';
+    signInWithEmailAndPassword(auth, $('authEmail').value.trim(), $('authPass').value)
+      .catch(function(e){ $('authMsg').textContent = authError(e); })
+      .then(function(){ b.disabled = false; });
+  });
+  $('btnLogout').addEventListener('click', function(){ signOut(auth); });
+  window.addEventListener('online', renderSync);
+  window.addEventListener('offline', renderSync);
+  onAuthStateChanged(auth, function(user){
+    if(unsubSows){ unsubSows(); unsubSows = null; }
+    if(!user){ mode = 'loading'; sows = []; userEmail = ''; selectedId = null; closeForm(); showAuth(true); $('authPass').value = ''; return; }
+    userEmail = user.email || ''; mode = 'loading'; showAuth(false); renderAll();
+    unsubSows = onSnapshot(collection(db, 'sows'), function(snap){
+      mode = 'cloud';
+      sows = snap.docs.map(function(d){ var o = clone(d.data()); o.id = d.id; if(!Array.isArray(o.cycles)) o.cycles = []; return o; });
+      if(form && form.type === 'cycle' && !getSow(form.sowId)) closeForm();
+      renderAll();
+    }, function(err){
+      $('sync').innerHTML = '<b>เชื่อมต่อฐานข้อมูลไม่ได้</b> · '+esc((err && err.code) || 'ลองโหลดหน้าใหม่');
+    });
+  });
+}
+init();
+})();
+
+</script>
+</body>
+</html>
